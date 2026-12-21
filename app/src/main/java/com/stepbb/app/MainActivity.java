@@ -225,6 +225,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        store.backupNow();
         try {
             unregisterReceiver(stepReceiver);
         } catch (Exception ignored) {}

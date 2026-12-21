@@ -194,6 +194,7 @@ public class StepService extends Service implements SensorEventListener, StepDet
 
     @Override
     public void onDestroy() {
+        if (store != null) store.backupNow();
         if (sensorManager != null) sensorManager.unregisterListener(this);
         releaseWakeLock();
         super.onDestroy();
