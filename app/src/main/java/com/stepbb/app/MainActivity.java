@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
 
         buildDayStrip();
         renderSelectedDay();
+        DailyRecapScheduler.schedule(this);
 
         // Always-On: automatically start counting unless paused in Settings
         if (store.isTrackingEnabled()) {
@@ -220,6 +221,7 @@ public class MainActivity extends Activity {
         registerReceiver(stepReceiver, new IntentFilter(StepService.ACTION_STEP_UPDATE));
         buildDayStrip();
         renderSelectedDay();
+        DailyRecapScheduler.schedule(this);
     }
 
     @Override

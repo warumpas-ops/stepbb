@@ -22,6 +22,9 @@ public class StepStore {
     private static final String KEY_SENSITIVITY = "sensitivity"; // low, normal, high
     private static final String KEY_POWER_MODE = "power_mode";   // eco, balanced
     private static final String KEY_TRACKING = "tracking_enabled";
+    private static final String KEY_RECAP_ENABLED = "recap_enabled";
+    private static final String KEY_RECAP_HOUR = "recap_hour";
+    private static final String KEY_RECAP_MINUTE = "recap_minute";
     private static final String BACKUP_FILE = "stepbb_backup.json";
 
     private static long lastBackupMs = 0L;
@@ -107,6 +110,45 @@ public class StepStore {
         backupNow();
     }
 
+    public boolean isRecapEnabled() {
+        return prefs.getBoolean(KEY_RECAP_ENABLED, true);
+    }
+
+    public void setRecapEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_RECAP_ENABLED, enabled).commit();
+        backupNow();
+    }
+
+    public int getRecapHour() {
+        return prefs.getInt(KEY_RECAP_HOUR, 21);
+    }
+
+    public int getRecapMinute() {
+        return prefs.getInt(KEY_RECAP_MINUTE, 0);
+    }
+
+    public void setRecapTime(int hour, int minute) {
+        prefs.edit()
+                .putInt(KEY_RECAP_HOUR, hour)
+                .putInt(KEY_RECAP_MINUTE, minute)
+                .commit();
+        backupNow();
+    }
+
+    public String getLastBackupLabel() {
+        if (lastBackupMs <= 0L) {
+            File phoneRoot = Environment.getExternalStorageDirectory();
+            if (phoneRoot != null) {
+                File f = new File(new File(phoneRoot, "StepBB"), BACKUP_FILE);
+                if (f.exists()) {
+                    return "Saved · " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date(f.lastModified()));
+                }
+            }
+            return "Not backed up yet";
+        }
+        return "Saved · " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date(lastBackupMs));
+    }
+
     public void backupNow() {
         lastBackupMs = System.currentTimeMillis();
         try {
@@ -115,6 +157,9 @@ public class StepStore {
             root.put(KEY_SENSITIVITY, getSensitivity());
             root.put(KEY_POWER_MODE, getPowerMode());
             root.put(KEY_TRACKING, isTrackingEnabled());
+            root.put(KEY_RECAP_ENABLED, isRecapEnabled());
+            root.put(KEY_RECAP_HOUR, getRecapHour());
+            root.put(KEY_RECAP_MINUTE, getRecapMinute());
             root.put("updatedAt", lastBackupMs);
 
             JSONObject days = new JSONObject();
@@ -180,6 +225,15 @@ public class StepStore {
             }
             if (!prefs.contains(KEY_TRACKING) && best.has(KEY_TRACKING)) {
                 ed.putBoolean(KEY_TRACKING, best.optBoolean(KEY_TRACKING, true));
+            }
+            if (!prefs.contains(KEY_RECAP_ENABLED) && best.has(KEY_RECAP_ENABLED)) {
+                ed.putBoolean(KEY_RECAP_ENABLED, best.optBoolean(KEY_RECAP_ENABLED, true));
+            }
+            if (!prefs.contains(KEY_RECAP_HOUR) && best.has(KEY_RECAP_HOUR)) {
+                ed.putInt(KEY_RECAP_HOUR, best.optInt(KEY_RECAP_HOUR, 21));
+            }
+            if (!prefs.contains(KEY_RECAP_MINUTE) && best.has(KEY_RECAP_MINUTE)) {
+                ed.putInt(KEY_RECAP_MINUTE, best.optInt(KEY_RECAP_MINUTE, 0));
             }
 
             JSONObject days = best.optJSONObject("days");
