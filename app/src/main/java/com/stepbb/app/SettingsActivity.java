@@ -20,6 +20,7 @@ public class SettingsActivity extends Activity {
     private Button btnSensLow, btnSensNormal, btnSensHigh;
     private Button btnModeEco, btnModeBalanced;
     private Button btnRecapOff, btnRecapOn, btnRecapTime;
+    private TextView tvHeightVal, tvWeightVal, tvStrideNote;
     private TextView tvBackupStatus;
     private TextView btnBackupNow;
 
@@ -37,6 +38,17 @@ public class SettingsActivity extends Activity {
         TextView lblPowerDesc = (TextView) findViewById(R.id.lblPowerDesc);
         TextView lblRecap = (TextView) findViewById(R.id.lblRecap);
         TextView lblRecapDesc = (TextView) findViewById(R.id.lblRecapDesc);
+        TextView lblCalibration = (TextView) findViewById(R.id.lblCalibration);
+        TextView lblHeight = (TextView) findViewById(R.id.lblHeight);
+        TextView lblWeight = (TextView) findViewById(R.id.lblWeight);
+        TextView btnHeightMinus = (TextView) findViewById(R.id.btnHeightMinus);
+        TextView btnHeightPlus = (TextView) findViewById(R.id.btnHeightPlus);
+        TextView btnWeightMinus = (TextView) findViewById(R.id.btnWeightMinus);
+        TextView btnWeightPlus = (TextView) findViewById(R.id.btnWeightPlus);
+        LinearLayout cardHeight = (LinearLayout) findViewById(R.id.cardHeight);
+        LinearLayout cardWeight = (LinearLayout) findViewById(R.id.cardWeight);
+        TextView lblBackground = (TextView) findViewById(R.id.lblBackground);
+        LinearLayout autoCard = (LinearLayout) findViewById(R.id.autoCard);
         TextView lblBackup = (TextView) findViewById(R.id.lblBackup);
         LinearLayout backupBar = (LinearLayout) findViewById(R.id.backupBar);
 
@@ -49,6 +61,9 @@ public class SettingsActivity extends Activity {
         btnRecapOff = (Button) findViewById(R.id.btnRecapOff);
         btnRecapOn = (Button) findViewById(R.id.btnRecapOn);
         btnRecapTime = (Button) findViewById(R.id.btnRecapTime);
+        tvHeightVal = (TextView) findViewById(R.id.tvHeightVal);
+        tvWeightVal = (TextView) findViewById(R.id.tvWeightVal);
+        tvStrideNote = (TextView) findViewById(R.id.tvStrideNote);
         tvBackupStatus = (TextView) findViewById(R.id.tvBackupStatus);
         btnBackupNow = (TextView) findViewById(R.id.btnBackupNow);
 
@@ -60,9 +75,91 @@ public class SettingsActivity extends Activity {
         lblPowerDesc.setTypeface(FontHelper.regular(this));
         lblRecap.setTypeface(FontHelper.bold(this));
         lblRecapDesc.setTypeface(FontHelper.regular(this));
+        lblCalibration.setTypeface(FontHelper.bold(this));
+        lblHeight.setTypeface(FontHelper.bold(this));
+        lblWeight.setTypeface(FontHelper.bold(this));
+        btnHeightMinus.setTypeface(FontHelper.black(this));
+        btnHeightPlus.setTypeface(FontHelper.black(this));
+        btnWeightMinus.setTypeface(FontHelper.black(this));
+        btnWeightPlus.setTypeface(FontHelper.black(this));
+        tvHeightVal.setTypeface(FontHelper.black(this));
+        tvWeightVal.setTypeface(FontHelper.black(this));
+        tvStrideNote.setTypeface(FontHelper.semibold(this));
+        lblBackground.setTypeface(FontHelper.bold(this));
+        ((TextView) findViewById(R.id.tvAutoBootLbl)).setTypeface(FontHelper.semibold(this));
+        ((TextView) findViewById(R.id.tvAutoBootVal)).setTypeface(FontHelper.bold(this));
+        ((TextView) findViewById(R.id.tvAutoMidnightLbl)).setTypeface(FontHelper.semibold(this));
+        ((TextView) findViewById(R.id.tvAutoMidnightVal)).setTypeface(FontHelper.bold(this));
+        ((TextView) findViewById(R.id.tvAutoMinutesLbl)).setTypeface(FontHelper.semibold(this));
+        ((TextView) findViewById(R.id.tvAutoMinutesVal)).setTypeface(FontHelper.bold(this));
         lblBackup.setTypeface(FontHelper.bold(this));
         tvBackupStatus.setTypeface(FontHelper.semibold(this));
         btnBackupNow.setTypeface(FontHelper.bold(this));
+
+        float density = getResources().getDisplayMetrics().density;
+        int r12 = Math.round(12 * density);
+        int r99 = Math.round(99 * density);
+
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(Color.parseColor("#EFECE5"));
+        cardBg.setCornerRadius(r12);
+        cardHeight.setBackgroundDrawable(cardBg);
+
+        GradientDrawable cardBg2 = new GradientDrawable();
+        cardBg2.setColor(Color.parseColor("#EFECE5"));
+        cardBg2.setCornerRadius(r12);
+        cardWeight.setBackgroundDrawable(cardBg2);
+
+        GradientDrawable autoBg = new GradientDrawable();
+        autoBg.setColor(Color.parseColor("#EFECE5"));
+        autoBg.setCornerRadius(r12);
+        autoCard.setBackgroundDrawable(autoBg);
+
+        GradientDrawable circleBtn1 = new GradientDrawable();
+        circleBtn1.setColor(Color.parseColor("#FAF9F6"));
+        circleBtn1.setCornerRadius(r99);
+        btnHeightMinus.setBackgroundDrawable(circleBtn1);
+        GradientDrawable circleBtn2 = new GradientDrawable();
+        circleBtn2.setColor(Color.parseColor("#FAF9F6"));
+        circleBtn2.setCornerRadius(r99);
+        btnHeightPlus.setBackgroundDrawable(circleBtn2);
+        GradientDrawable circleBtn3 = new GradientDrawable();
+        circleBtn3.setColor(Color.parseColor("#FAF9F6"));
+        circleBtn3.setCornerRadius(r99);
+        btnWeightMinus.setBackgroundDrawable(circleBtn3);
+        GradientDrawable circleBtn4 = new GradientDrawable();
+        circleBtn4.setColor(Color.parseColor("#FAF9F6"));
+        circleBtn4.setCornerRadius(r99);
+        btnWeightPlus.setBackgroundDrawable(circleBtn4);
+
+        btnHeightMinus.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                store.setHeightCm(Math.max(120, store.getHeightCm() - 1));
+                render();
+            }
+        });
+        btnHeightPlus.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                store.setHeightCm(Math.min(220, store.getHeightCm() + 1));
+                render();
+            }
+        });
+        btnWeightMinus.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                store.setWeightKg(Math.max(35, store.getWeightKg() - 1));
+                render();
+            }
+        });
+        btnWeightPlus.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                store.setWeightKg(Math.min(200, store.getWeightKg() + 1));
+                render();
+            }
+        });
 
         btnSensLow.setTypeface(FontHelper.bold(this));
         btnSensNormal.setTypeface(FontHelper.bold(this));
@@ -186,6 +283,15 @@ public class SettingsActivity extends Activity {
         btnRecapTime.setBackgroundDrawable(makePill(Color.parseColor("#EFECE5"), Color.parseColor("#E7E5DF")));
         btnRecapTime.setTextColor(recapOn ? Color.parseColor("#18181B") : Color.parseColor("#8A867D"));
         btnRecapTime.setText(String.format(Locale.US, "%02d:%02d", store.getRecapHour(), store.getRecapMinute()));
+
+        int hCm = store.getHeightCm();
+        int wKg = store.getWeightKg();
+        double strideM = store.getStrideMeters();
+        float kcalStep = store.getKcalPerStep();
+        tvHeightVal.setText(hCm + " cm");
+        tvWeightVal.setText(wKg + " kg");
+        tvStrideNote.setText(String.format(Locale.US, "Estimated stride: %.2f m/step · ~%.3f kcal/step", strideM, kcalStep));
+        arcGoalView.setCalibration(strideM, kcalStep);
 
         tvBackupStatus.setText(store.getLastBackupLabel());
     }

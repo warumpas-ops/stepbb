@@ -31,12 +31,14 @@ public class MainActivity extends Activity {
     private StepStore store;
     private LinearLayout dayStrip;
     private TextView tvEyebrow;
+    private TextView tvStreak;
     private TextView tvSteps;
     private FrameLayout progressTrack;
     private View progressFill;
     private TextView tvMetaLeft;
     private TextView tvMetaRight;
     private TextView tvAvg;
+    private TextView btnTrends;
     private TextView btnSettings;
 
     private int selectedDaysAgo = 0; // 0 = today, 6 = 6 days ago
@@ -65,25 +67,41 @@ public class MainActivity extends Activity {
         store = new StepStore(this);
         dayStrip = (LinearLayout) findViewById(R.id.dayStrip);
         tvEyebrow = (TextView) findViewById(R.id.tvEyebrow);
+        tvStreak = (TextView) findViewById(R.id.tvStreak);
         tvSteps = (TextView) findViewById(R.id.tvSteps);
         progressTrack = (FrameLayout) findViewById(R.id.progressTrack);
         progressFill = findViewById(R.id.progressFill);
         tvMetaLeft = (TextView) findViewById(R.id.tvMetaLeft);
         tvMetaRight = (TextView) findViewById(R.id.tvMetaRight);
         tvAvg = (TextView) findViewById(R.id.tvAvg);
+        btnTrends = (TextView) findViewById(R.id.btnTrends);
         btnSettings = (TextView) findViewById(R.id.btnSettings);
 
         tvEyebrow.setTypeface(FontHelper.bold(this));
+        tvStreak.setTypeface(FontHelper.bold(this));
         tvSteps.setTypeface(FontHelper.black(this));
         tvMetaLeft.setTypeface(FontHelper.semibold(this));
         tvMetaRight.setTypeface(FontHelper.semibold(this));
         tvAvg.setTypeface(FontHelper.semibold(this));
+        btnTrends.setTypeface(FontHelper.bold(this));
         btnSettings.setTypeface(FontHelper.bold(this));
 
+        tvStreak.setBackgroundDrawable(makeRounded(Color.parseColor("#EFECE5"), dp(99)));
+        btnTrends.setBackgroundDrawable(makeRounded(Color.parseColor("#EFECE5"), dp(10)));
+        btnTrends.setTextColor(Color.parseColor("#18181B"));
         btnSettings.setBackgroundDrawable(makeRounded(Color.parseColor("#EFECE5"), dp(10)));
         btnSettings.setTextColor(Color.parseColor("#18181B"));
         progressTrack.setBackgroundDrawable(makeRounded(Color.parseColor("#E7E5DF"), dp(3)));
         progressFill.setBackgroundDrawable(makeRounded(Color.parseColor("#2563EB"), dp(3)));
+
+        View.OnClickListener openTrends = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, TrendsActivity.class));
+            }
+        };
+        tvStreak.setOnClickListener(openTrends);
+        btnTrends.setOnClickListener(openTrends);
 
         btnSettings.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -95,6 +113,7 @@ public class MainActivity extends Activity {
         buildDayStrip();
         renderSelectedDay();
         DailyRecapScheduler.schedule(this);
+        DailyRecapScheduler.scheduleMidnightReset(this);
 
         // Always-On: automatically start counting unless paused in Settings
         if (store.isTrackingEnabled()) {
@@ -181,11 +200,13 @@ public class MainActivity extends Activity {
 
         NumberFormat nf = NumberFormat.getIntegerInstance(Locale.US);
         tvEyebrow.setText(dayLabel);
+        tvStreak.setText(store.getCurrentStreak() + "d streak");
         tvSteps.setText(nf.format(steps));
 
-        double distKm = steps * 0.00075;
-        int kcal = Math.round(steps * 0.038f);
-        tvMetaLeft.setText(String.format(Locale.US, "%.1f km · %d kcal", distKm, kcal));
+        double distKm = (steps * store.getStrideMeters()) / 1000.0;
+        int kcal = Math.round(steps * store.getKcalPerStep());
+        int mins = store.getActiveMinutes(key);
+        tvMetaLeft.setText(String.format(Locale.US, "%.1f km · %d kcal · %dm", distKm, kcal, mins));
         tvMetaRight.setText(pct + "% of " + nf.format(goal));
 
         // 7-day average
@@ -222,6 +243,7 @@ public class MainActivity extends Activity {
         buildDayStrip();
         renderSelectedDay();
         DailyRecapScheduler.schedule(this);
+        DailyRecapScheduler.scheduleMidnightReset(this);
     }
 
     @Override

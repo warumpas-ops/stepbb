@@ -16,12 +16,31 @@ public class DailyRecapReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (intent != null && Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+        String action = intent != null ? intent.getAction() : null;
+        StepStore store = new StepStore(context);
+
+        if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             DailyRecapScheduler.schedule(context);
+            DailyRecapScheduler.scheduleMidnightReset(context);
+            if (store.isTrackingEnabled()) {
+                Intent s = new Intent(context, StepService.class);
+                s.setAction(StepService.ACTION_START);
+                context.startService(s);
+            }
             return;
         }
 
-        StepStore store = new StepStore(context);
+        if (DailyRecapScheduler.ACTION_MIDNIGHT_RESET.equals(action)) {
+            store.backupNow();
+            if (store.isTrackingEnabled()) {
+                Intent s = new Intent(context, StepService.class);
+                s.setAction(StepService.ACTION_MIDNIGHT_REFRESH);
+                context.startService(s);
+            }
+            DailyRecapScheduler.scheduleMidnightReset(context);
+            return;
+        }
+
         if (!store.isRecapEnabled()) {
             return;
         }
@@ -29,8 +48,8 @@ public class DailyRecapReceiver extends BroadcastReceiver {
         int steps = store.getTodaySteps();
         int goal = store.getDailyGoal();
         int pct = Math.round((steps * 100f) / Math.max(1, goal));
-        double km = steps * 0.00075;
-        int kcal = Math.round(steps * 0.038f);
+        double km = (steps * store.getStrideMeters()) / 1000.0;
+        int kcal = Math.round(steps * store.getKcalPerStep());
 
         NumberFormat nf = NumberFormat.getIntegerInstance(Locale.US);
         String title = (steps >= goal)

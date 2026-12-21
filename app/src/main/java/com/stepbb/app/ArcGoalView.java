@@ -24,6 +24,8 @@ public class ArcGoalView extends View {
     private static final float SWEEP_ANGLE = 270f;
 
     private int goal = 8000;
+    private double strideMeters = 0.72625;
+    private float kcalPerStep = 0.0371f;
     private OnGoalChangeListener listener;
 
     private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -94,6 +96,12 @@ public class ArcGoalView extends View {
         return goal;
     }
 
+    public void setCalibration(double strideMeters, float kcalPerStep) {
+        this.strideMeters = strideMeters;
+        this.kcalPerStep = kcalPerStep;
+        invalidate();
+    }
+
     public void setOnGoalChangeListener(OnGoalChangeListener listener) {
         this.listener = listener;
     }
@@ -140,8 +148,8 @@ public class ArcGoalView extends View {
 
         // Center goal number & distance/kcal preview
         String numStr = NumberFormat.getIntegerInstance(Locale.US).format(goal);
-        double km = goal * 0.00075;
-        int kcal = Math.round(goal * 0.038f);
+        double km = (goal * strideMeters) / 1000.0;
+        int kcal = Math.round(goal * kcalPerStep);
         String subStr = String.format(Locale.US, "%.1f km · ~%d kcal", km, kcal);
 
         canvas.drawText(numStr, cx, cy + radius * 0.10f, numPaint);

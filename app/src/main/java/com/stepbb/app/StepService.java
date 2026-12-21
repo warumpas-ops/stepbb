@@ -21,6 +21,7 @@ public class StepService extends Service implements SensorEventListener, StepDet
     public static final String ACTION_START = "com.stepbb.app.START";
     public static final String ACTION_STOP = "com.stepbb.app.STOP";
     public static final String ACTION_REFRESH_SETTINGS = "com.stepbb.app.REFRESH_SETTINGS";
+    public static final String ACTION_MIDNIGHT_REFRESH = "com.stepbb.app.MIDNIGHT_REFRESH";
     public static final String ACTION_STEP_UPDATE = "com.stepbb.app.STEP_UPDATE";
     public static final String EXTRA_STEPS = "steps";
     public static final String EXTRA_TRACKING = "tracking";
@@ -34,6 +35,8 @@ public class StepService extends Service implements SensorEventListener, StepDet
     private PowerManager.WakeLock wakeLock;
     private boolean isTracking = false;
     private int lastNotifiedSteps = -1;
+    private long lastStepWallMs = 0L;
+    private long activeMsRemainder = 0L;
 
     @Override
     public void onCreate() {
@@ -55,11 +58,16 @@ public class StepService extends Service implements SensorEventListener, StepDet
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (ACTION_REFRESH_SETTINGS.equals(action)) {
+        if (ACTION_REFRESH_SETTINGS.equals(action) || ACTION_MIDNIGHT_REFRESH.equals(action)) {
             detector.setSensitivity(store.getSensitivity());
             if (isTracking) {
-                reregisterSensor();
-                updateNotification(store.getTodaySteps());
+                if (ACTION_REFRESH_SETTINGS.equals(action)) {
+                    reregisterSensor();
+                }
+                int today = store.getTodaySteps();
+                lastNotifiedSteps = today;
+                updateNotification(today);
+                broadcastState(today, true);
             }
             return START_STICKY;
         }
@@ -148,6 +156,20 @@ public class StepService extends Service implements SensorEventListener, StepDet
 
     @Override
     public void onStep() {
+        long now = System.currentTimeMillis();
+        if (lastStepWallMs > 0L) {
+            long delta = now - lastStepWallMs;
+            if (delta > 0L && delta <= 4000L) {
+                activeMsRemainder += delta;
+                if (activeMsRemainder >= 1000L) {
+                    int sec = (int) (activeMsRemainder / 1000L);
+                    activeMsRemainder %= 1000L;
+                    store.addTodayActiveSeconds(sec);
+                }
+            }
+        }
+        lastStepWallMs = now;
+
         int steps = store.incrementToday();
         broadcastState(steps, true);
         if (steps - lastNotifiedSteps >= 5 || steps < lastNotifiedSteps) {

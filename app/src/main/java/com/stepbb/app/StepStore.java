@@ -25,6 +25,8 @@ public class StepStore {
     private static final String KEY_RECAP_ENABLED = "recap_enabled";
     private static final String KEY_RECAP_HOUR = "recap_hour";
     private static final String KEY_RECAP_MINUTE = "recap_minute";
+    private static final String KEY_HEIGHT_CM = "height_cm";
+    private static final String KEY_WEIGHT_KG = "weight_kg";
     private static final String BACKUP_FILE = "stepbb_backup.json";
 
     private static long lastBackupMs = 0L;
@@ -65,13 +67,101 @@ public class StepStore {
 
     public int incrementToday() {
         String key = todayKey();
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        String hKey = "hourly_" + key + "_" + hour;
         int next = getSteps(key) + 1;
-        prefs.edit().putInt("steps_" + key, next).commit();
+        int nextH = prefs.getInt(hKey, 0) + 1;
+        prefs.edit()
+                .putInt("steps_" + key, next)
+                .putInt(hKey, nextH)
+                .commit();
         long now = System.currentTimeMillis();
         if (next % 10 == 0 || now - lastBackupMs > 15000L) {
             backupNow();
         }
         return next;
+    }
+
+    public int getHourlySteps(String dateKey, int hour) {
+        return prefs.getInt("hourly_" + dateKey + "_" + hour, 0);
+    }
+
+    public int getActiveSeconds(String dateKey) {
+        return prefs.getInt("active_" + dateKey, 0);
+    }
+
+    public int getActiveMinutes(String dateKey) {
+        return Math.round(getActiveSeconds(dateKey) / 60f);
+    }
+
+    public void addTodayActiveSeconds(int addSec) {
+        if (addSec <= 0) return;
+        String key = "active_" + todayKey();
+        int next = prefs.getInt(key, 0) + addSec;
+        prefs.edit().putInt(key, next).commit();
+    }
+
+    public int getHeightCm() {
+        return prefs.getInt(KEY_HEIGHT_CM, 175);
+    }
+
+    public void setHeightCm(int cm) {
+        prefs.edit().putInt(KEY_HEIGHT_CM, Math.max(120, Math.min(230, cm))).commit();
+        backupNow();
+    }
+
+    public int getWeightKg() {
+        return prefs.getInt(KEY_WEIGHT_KG, 70);
+    }
+
+    public void setWeightKg(int kg) {
+        prefs.edit().putInt(KEY_WEIGHT_KG, Math.max(30, Math.min(200, kg))).commit();
+        backupNow();
+    }
+
+    public double getStrideMeters() {
+        return (getHeightCm() * 0.415) / 100.0;
+    }
+
+    public float getKcalPerStep() {
+        return getWeightKg() * 0.00053f;
+    }
+
+    public int getCurrentStreak() {
+        int goal = getDailyGoal();
+        int streak = 0;
+        if (getSteps(dateKeyForOffset(0)) >= goal) {
+            streak++;
+        }
+        for (int i = 1; i < 365; i++) {
+            if (getSteps(dateKeyForOffset(i)) >= goal) {
+                streak++;
+            } else {
+                break;
+            }
+        }
+        return streak;
+    }
+
+    public int getBestDaySteps() {
+        int best = 0;
+        Map<String, ?> all = prefs.getAll();
+        for (Map.Entry<String, ?> entry : all.entrySet()) {
+            String k = entry.getKey();
+            if (k != null && k.startsWith("steps_") && entry.getValue() instanceof Integer) {
+                int v = (Integer) entry.getValue();
+                if (v > best) best = v;
+            }
+        }
+        return best;
+    }
+
+    public int get30DayTotal() {
+        int total = 0;
+        for (int i = 0; i < 30; i++) {
+            total += getSteps(dateKeyForOffset(i));
+        }
+        return total;
     }
 
     public int getDailyGoal() {
@@ -160,17 +250,25 @@ public class StepStore {
             root.put(KEY_RECAP_ENABLED, isRecapEnabled());
             root.put(KEY_RECAP_HOUR, getRecapHour());
             root.put(KEY_RECAP_MINUTE, getRecapMinute());
+            root.put(KEY_HEIGHT_CM, getHeightCm());
+            root.put(KEY_WEIGHT_KG, getWeightKg());
             root.put("updatedAt", lastBackupMs);
 
             JSONObject days = new JSONObject();
+            JSONObject active = new JSONObject();
+            JSONObject hourly = new JSONObject();
             Map<String, ?> all = prefs.getAll();
             for (Map.Entry<String, ?> entry : all.entrySet()) {
                 String k = entry.getKey();
-                if (k != null && k.startsWith("steps_") && entry.getValue() instanceof Integer) {
-                    days.put(k, (Integer) entry.getValue());
-                }
+                if (k == null || !(entry.getValue() instanceof Integer)) continue;
+                int val = (Integer) entry.getValue();
+                if (k.startsWith("steps_")) days.put(k, val);
+                else if (k.startsWith("active_")) active.put(k, val);
+                else if (k.startsWith("hourly_")) hourly.put(k, val);
             }
             root.put("days", days);
+            root.put("active", active);
+            root.put("hourly", hourly);
 
             String payload = root.toString(2);
             for (File dir : getBackupDirs()) {
@@ -235,23 +333,33 @@ public class StepStore {
             if (!prefs.contains(KEY_RECAP_MINUTE) && best.has(KEY_RECAP_MINUTE)) {
                 ed.putInt(KEY_RECAP_MINUTE, best.optInt(KEY_RECAP_MINUTE, 0));
             }
-
-            JSONObject days = best.optJSONObject("days");
-            if (days != null) {
-                Iterator<String> keys = days.keys();
-                while (keys.hasNext()) {
-                    String k = keys.next();
-                    if (k.startsWith("steps_")) {
-                        int backupVal = days.optInt(k, 0);
-                        int localVal = prefs.getInt(k, 0);
-                        if (backupVal > localVal) {
-                            ed.putInt(k, backupVal);
-                        }
-                    }
-                }
+            if (!prefs.contains(KEY_HEIGHT_CM) && best.has(KEY_HEIGHT_CM)) {
+                ed.putInt(KEY_HEIGHT_CM, best.optInt(KEY_HEIGHT_CM, 175));
             }
+            if (!prefs.contains(KEY_WEIGHT_KG) && best.has(KEY_WEIGHT_KG)) {
+                ed.putInt(KEY_WEIGHT_KG, best.optInt(KEY_WEIGHT_KG, 70));
+            }
+
+            mergeMaxMap(ed, best.optJSONObject("days"), "steps_");
+            mergeMaxMap(ed, best.optJSONObject("active"), "active_");
+            mergeMaxMap(ed, best.optJSONObject("hourly"), "hourly_");
             ed.commit();
         } catch (Exception ignored) {}
+    }
+
+    private void mergeMaxMap(SharedPreferences.Editor ed, JSONObject obj, String prefix) {
+        if (obj == null) return;
+        Iterator<String> keys = obj.keys();
+        while (keys.hasNext()) {
+            String k = keys.next();
+            if (k.startsWith(prefix)) {
+                int backupVal = obj.optInt(k, 0);
+                int localVal = prefs.getInt(k, 0);
+                if (backupVal > localVal) {
+                    ed.putInt(k, backupVal);
+                }
+            }
+        }
     }
 
     private File[] getBackupDirs() {

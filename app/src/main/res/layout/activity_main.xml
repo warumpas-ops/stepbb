@@ -32,13 +32,33 @@
         android:paddingLeft="2dp"
         android:paddingRight="2dp">
 
-        <TextView
-            android:id="@+id/tvEyebrow"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="TODAY · DEC 21"
-            android:textColor="#8A867D"
-            android:textSize="11sp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvEyebrow"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="TODAY · DEC 21"
+                android:textColor="#8A867D"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvStreak"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0d streak"
+                android:textColor="#18181B"
+                android:textSize="11sp"
+                android:paddingLeft="9dp"
+                android:paddingRight="9dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvSteps"
@@ -113,14 +133,27 @@
             android:textSize="12sp" />
 
         <TextView
+            android:id="@+id/btnTrends"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Trends"
+            android:textColor="#18181B"
+            android:textSize="13sp"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
+            android:layout_marginRight="6dp" />
+
+        <TextView
             android:id="@+id/btnSettings"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Settings"
             android:textColor="#18181B"
             android:textSize="13sp"
-            android:paddingLeft="16dp"
-            android:paddingRight="16dp"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
             android:paddingTop="9dp"
             android:paddingBottom="9dp" />
     </LinearLayout>
